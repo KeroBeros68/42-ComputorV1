@@ -1,0 +1,184 @@
+import unittest
+from lexer import tokenize, Token, TokenType, LexerError
+
+
+def token_types(source: str) -> list[TokenType]:
+    """Return only the token types, for tests where values/positions don't matter."""
+    return [t.type for t in tokenize(source)]
+
+
+class TestNumbers(unittest.TestCase):
+
+    def test_integer(self):
+        self.assertEqual(tokenize("42"), [
+            Token(TokenType.NUMBER, 0, 42.0),
+            Token(TokenType.EOF, 2),
+        ])
+
+    def test_decimal(self):
+        self.assertEqual(tokenize("4.2"), [
+            Token(TokenType.NUMBER, 0, 4.2),
+            Token(TokenType.EOF, 3),
+        ])
+
+    def test_decimal_without_integer_part(self):
+        self.assertEqual(tokenize(".2"), [
+            Token(TokenType.NUMBER, 0, 0.2),
+            Token(TokenType.EOF, 2),
+        ])
+
+    def test_decimal_without_fractional_part(self):
+        self.assertEqual(tokenize("3."), [
+            Token(TokenType.NUMBER, 0, 3.0),
+            Token(TokenType.EOF, 2),
+        ])
+
+    def test_leading_zeros(self):
+        self.assertEqual(tokenize("007"), [
+            Token(TokenType.NUMBER, 0, 7.0),
+            Token(TokenType.EOF, 3),
+        ])
+
+    def test_decimal_after_operator(self):
+        self.assertEqual(tokenize("4*.5"), [
+            Token(TokenType.NUMBER, 0, 4.0),
+            Token(TokenType.STAR, 1),
+            Token(TokenType.NUMBER, 2, 0.5),
+            Token(TokenType.EOF, 4),
+        ])
+
+
+class TestSymbols(unittest.TestCase):
+
+    def test_all_single_char_symbols(self):
+        self.assertEqual(token_types("=+-*^()"), [
+            TokenType.EQUAL,
+            TokenType.PLUS,
+            TokenType.MINUS,
+            TokenType.STAR,
+            TokenType.CARET,
+            TokenType.LPAREN,
+            TokenType.RPAREN,
+            TokenType.EOF,
+        ])
+
+    def test_lowercase_and_uppercase_var_are_same_type(self):
+        self.assertEqual(token_types("x"), token_types("X"))
+        self.assertEqual(token_types("x"), [TokenType.VAR, TokenType.EOF])
+
+    def test_symbol_positions(self):
+        self.assertEqual(tokenize("(X)"), [
+            Token(TokenType.LPAREN, 0),
+            Token(TokenType.VAR, 1),
+            Token(TokenType.RPAREN, 2),
+            Token(TokenType.EOF, 3),
+        ])
+
+    def test_implicit_multiplication_is_two_tokens(self):
+        self.assertEqual(token_types("4X"), [
+            TokenType.NUMBER,
+            TokenType.VAR,
+            TokenType.EOF,
+        ])
+
+
+class TestWhitespace(unittest.TestCase):
+
+    def test_empty_string(self):
+        self.assertEqual(tokenize(""), [Token(TokenType.EOF, 0)])
+
+    def test_single_space(self):
+        self.assertEqual(tokenize(" "), [Token(TokenType.EOF, 1)])
+
+    def test_single_tab(self):
+        self.assertEqual(tokenize("\t"), [Token(TokenType.EOF, 1)])
+
+    def test_only_spaces(self):
+        self.assertEqual(tokenize("   "), [Token(TokenType.EOF, 3)])
+
+    def test_spaces_do_not_change_tokens(self):
+        self.assertEqual(token_types("5*X^2"), token_types("  5 \t*  X ^ 2  "))
+
+
+class TestEquations(unittest.TestCase):
+
+    def test_free_form_equation(self):
+        self.assertEqual(tokenize("42 + 5X - x^2 = 0"), [
+            Token(TokenType.NUMBER, 0, 42.0),
+            Token(TokenType.PLUS, 3),
+            Token(TokenType.NUMBER, 5, 5.0),
+            Token(TokenType.VAR, 6),
+            Token(TokenType.MINUS, 8),
+            Token(TokenType.VAR, 10),
+            Token(TokenType.CARET, 11),
+            Token(TokenType.NUMBER, 12, 2.0),
+            Token(TokenType.EQUAL, 14),
+            Token(TokenType.NUMBER, 16, 0.0),
+            Token(TokenType.EOF, 17),
+        ])
+
+    def test_subject_format_equation(self):
+        self.assertEqual(token_types("5 * X^0 + 4 * X^1 - 9.3 * X^2 = 1 * X^0"), [
+            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+            TokenType.PLUS,
+            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+            TokenType.MINUS,
+            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+            TokenType.EQUAL,
+            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+            TokenType.EOF,
+        ])
+
+    def test_equation_ending_with_var(self):
+        self.assertEqual(tokenize("5 = X"), [
+            Token(TokenType.NUMBER, 0, 5.0),
+            Token(TokenType.EQUAL, 2),
+            Token(TokenType.VAR, 4),
+            Token(TokenType.EOF, 5),
+        ])
+
+
+class TestErrors(unittest.TestCase):
+
+    def assertLexerError(self, source: str, char: str, pos: int):
+        """Check that tokenize raises a LexerError on the given char and position."""
+        with self.assertRaises(LexerError) as ctx:
+            tokenize(source)
+        self.assertEqual(ctx.exception.char, char)
+        self.assertEqual(ctx.exception.pos, pos)
+
+    def test_lone_dot(self):
+        self.assertLexerError(".", '.', 0)
+
+    def test_lone_dot_between_spaces(self):
+        self.assertLexerError("4 . X", '.', 2)
+
+    def test_two_dots_in_number(self):
+        self.assertLexerError("4.5.5", '.', 3)
+
+    def test_three_parts_number(self):
+        self.assertLexerError("1.2.3", '.', 3)
+
+    def test_consecutive_dots_after_digit(self):
+        self.assertLexerError("4..5", '.', 2)
+
+    def test_consecutive_dots_at_start(self):
+        self.assertLexerError("..5", '.', 0)
+
+    def test_unknown_symbol(self):
+        self.assertLexerError("5 # X", '#', 2)
+
+    def test_unknown_letter(self):
+        self.assertLexerError("5 * Y", 'Y', 4)
+
+    def test_unicode_superscript_digit(self):
+        self.assertLexerError("X²", '²', 1)
+
+    def test_error_message(self):
+        with self.assertRaises(LexerError) as ctx:
+            tokenize("5 # X")
+        self.assertEqual(str(ctx.exception), "Unexpected character '#' at position 2")
+
+
+if __name__ == "__main__":
+    unittest.main()

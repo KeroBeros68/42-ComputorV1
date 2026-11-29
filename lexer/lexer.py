@@ -15,7 +15,7 @@ class TokenType(Enum):
     EOF = auto()
 
 
-SINGLE_CHARS: dict[str, TokenType] = {
+_SINGLE_CHARS: dict[str, TokenType] = {
     '=': TokenType.EQUAL,
     '+': TokenType.PLUS,
     '-': TokenType.MINUS,
@@ -29,7 +29,7 @@ SINGLE_CHARS: dict[str, TokenType] = {
 
 
 @dataclass
-class Token():
+class Token:
     type: TokenType
     pos: int
     value: float | None = None
@@ -43,49 +43,40 @@ class LexerError(Exception):
         super().__init__(message)
 
 
-def tokenize(string) -> list[Token]:
+def tokenize(source: str) -> list[Token]:
     i: int = 0
     tokens: list[Token] = []
 
-    while i < len(string):
-        if string[i] in [' ', '\t']:
+    while i < len(source):
+        if source[i] in [' ', '\t']:
             i += 1
 
-        elif string[i] in SINGLE_CHARS:
-            tokens.append(Token(SINGLE_CHARS[string[i]], i))
+        elif source[i] in _SINGLE_CHARS:
+            tokens.append(Token(_SINGLE_CHARS[source[i]], i))
             i += 1
 
-        elif string[i] in '0123456789' or string[i] == '.':
+        elif source[i] in '0123456789' or source[i] == '.':
             start = i
-            while i < len(string) and string[i] in '0123456789':
+            while i < len(source) and source[i] in '0123456789':
                 i += 1
 
-            if i < len(string) and string[i] == '.':
+            if i < len(source) and source[i] == '.':
                 i += 1
-                while i < len(string) and string[i] in '0123456789':
+                while i < len(source) and source[i] in '0123456789':
                     i += 1
 
-            value = string[start: i]
+            value = source[start: i]
 
             if value == '.':
-                raise LexerError(string[start], start)
+                raise LexerError(source[start], start)
 
-            if i < len(string) and string[i] == '.':
-                raise LexerError(string[i], i)
+            if i < len(source) and source[i] == '.':
+                raise LexerError(source[i], i)
 
             tokens.append(Token(TokenType.NUMBER, start, float(value)))
 
         else:
-            raise LexerError(string[i], i)
+            raise LexerError(source[i], i)
 
     tokens.append(Token(TokenType.EOF, i))
     return tokens
-
-
-if __name__ == "__main__":
-    string: str = "42 + 5X - x^2 = 0"
-    # string: str = "3"
-    try:
-        print(tokenize(string))
-    except LexerError as e:
-        print(e)

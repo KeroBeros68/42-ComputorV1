@@ -3,7 +3,7 @@ from lexer import tokenize, Token, TokenType, LexerError
 
 
 def token_types(source: str) -> list[TokenType]:
-    """Return only the token types, for tests where values/positions don't matter."""
+    """Return only the token types (values and positions are ignored)."""
     return [t.type for t in tokenize(source)]
 
 
@@ -118,14 +118,17 @@ class TestEquations(unittest.TestCase):
         ])
 
     def test_subject_format_equation(self):
-        self.assertEqual(token_types("5 * X^0 + 4 * X^1 - 9.3 * X^2 = 1 * X^0"), [
-            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+        source = "5 * X^0 + 4 * X^1 - 9.3 * X^2 = 1 * X^0"
+        monomial = [TokenType.NUMBER, TokenType.STAR, TokenType.VAR,
+                    TokenType.CARET, TokenType.NUMBER]
+        self.assertEqual(token_types(source), [
+            *monomial,
             TokenType.PLUS,
-            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+            *monomial,
             TokenType.MINUS,
-            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+            *monomial,
             TokenType.EQUAL,
-            TokenType.NUMBER, TokenType.STAR, TokenType.VAR, TokenType.CARET, TokenType.NUMBER,
+            *monomial,
             TokenType.EOF,
         ])
 
@@ -141,7 +144,7 @@ class TestEquations(unittest.TestCase):
 class TestErrors(unittest.TestCase):
 
     def assertLexerError(self, source: str, char: str, pos: int):
-        """Check that tokenize raises a LexerError on the given char and position."""
+        """Check that tokenize raises LexerError on this char and position."""
         with self.assertRaises(LexerError) as ctx:
             tokenize(source)
         self.assertEqual(ctx.exception.char, char)
@@ -177,7 +180,8 @@ class TestErrors(unittest.TestCase):
     def test_error_message(self):
         with self.assertRaises(LexerError) as ctx:
             tokenize("5 # X")
-        self.assertEqual(str(ctx.exception), "Unexpected character '#' at position 2")
+        self.assertEqual(str(ctx.exception),
+                         "Unexpected character '#' at position 2")
 
 
 if __name__ == "__main__":

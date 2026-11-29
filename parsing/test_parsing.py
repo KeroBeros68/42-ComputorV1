@@ -1,21 +1,37 @@
+"""Unit tests of the parser: python3 -m unittest from the project root."""
+
+###############################################################################
+#                                   IMPORTS                                   #
+###############################################################################
+
 import unittest
 from lexer import tokenize, TokenType
 from parsing import Number, Var, Neg, Add, Sub, Mul, Pow, Equation
 from parsing import parse as parse_tokens, ParserError
 
 
-# ----------------------------------------------------- helpers
+###############################################################################
+#                                   HELPERS                                   #
+###############################################################################
 
 def parse(source: str) -> Equation:
+    """
+    Tokenizes and parses, as computor does.
+
+    @param source  the equation as a string
+    @return        the root of the tree
+    """
     return parse_tokens(tokenize(source))
 
 
 def parse_expr(source: str):
-    """Parse an expression through the public API.
+    """
+    Parses an expression through the public API. An input without '='
+    is read as "<expr> = 0", so the left side is the expression itself.
+    parse() also checks that the whole input was consumed.
 
-    An input without '=' is read as '<expr> = 0', so the left side
-    of the equation is the expression itself. parse() also checks that
-    the whole input was consumed.
+    @param source  an expression, without '='
+    @return        its tree
     """
     equation = parse(source)
     assert equation.right_child == Number(0.0), \
@@ -24,20 +40,33 @@ def parse_expr(source: str):
 
 
 def N(value: float) -> Number:
+    """Short name for a Number leaf, to keep the trees readable."""
     return Number(float(value))
 
 
+# Short name for the Var leaf
 X = Var()
 
 
 def monomial(coef: float, exponent: float) -> Mul:
-    """Tree of the subject format 'coef * X^exponent'."""
+    """
+    Builds the tree of the subject format "coef * X^exponent".
+
+    @param coef      the coefficient
+    @param exponent  the power of X
+    @return          Mul(coef, Pow(X, exponent))
+    """
     return Mul(N(coef), Pow(X, N(exponent)))
 
 
-# -------------------------------------------------- public API
+###############################################################################
+#                                    TESTS                                    #
+###############################################################################
+
+########################## PUBLIC API ##########################
 
 class TestPublicApi(unittest.TestCase):
+    """parse() is the only entry point of the package."""
 
     def test_parse_returns_an_equation(self):
         self.assertIsInstance(parse("X = 1"), Equation)
@@ -52,9 +81,10 @@ class TestPublicApi(unittest.TestCase):
         self.assertEqual(parse("X = 1"), Equation(Var(), Number(1.0)))
 
 
-# ------------------------------------------------------- atoms
+############################ ATOMS #############################
 
 class TestAtom(unittest.TestCase):
+    """Leaves and parentheses."""
 
     def test_number(self):
         self.assertEqual(parse_expr("42"), N(42))
@@ -78,9 +108,10 @@ class TestAtom(unittest.TestCase):
         self.assertEqual(parse_expr("(X + 1)"), Add(X, N(1)))
 
 
-# ------------------------------------------------------- power
+############################ POWER #############################
 
 class TestPower(unittest.TestCase):
+    """Powers, right associative; the exponent is checked later."""
 
     def test_simple_power(self):
         self.assertEqual(parse_expr("X^2"), Pow(X, N(2)))
@@ -101,9 +132,10 @@ class TestPower(unittest.TestCase):
         self.assertEqual(parse_expr("(X+1)^2"), Pow(Add(X, N(1)), N(2)))
 
 
-# ------------------------------------------------- unary signs
+######################### UNARY SIGNS ##########################
 
 class TestUnary(unittest.TestCase):
+    """Unary signs, applied after the power."""
 
     def test_negation(self):
         self.assertEqual(parse_expr("-X"), Neg(X))
@@ -126,9 +158,10 @@ class TestUnary(unittest.TestCase):
         self.assertEqual(parse_expr("-+-X"), Neg(Neg(X)))
 
 
-# ---------------------------------------------- multiplication
+######################## MULTIPLICATION ########################
 
 class TestMultiplication(unittest.TestCase):
+    """Explicit and implicit multiplication (before X or '(')."""
 
     def test_explicit(self):
         self.assertEqual(parse_expr("2 * X"), Mul(N(2), X))
@@ -156,9 +189,10 @@ class TestMultiplication(unittest.TestCase):
         self.assertEqual(parse_expr("2*3*X"), Mul(Mul(N(2), N(3)), X))
 
 
-# -------------------------------------- addition / subtraction
+#################### ADDITION / SUBTRACTION ####################
 
 class TestAddSub(unittest.TestCase):
+    """Addition and subtraction, left associative."""
 
     def test_addition(self):
         self.assertEqual(parse_expr("2 + X"), Add(N(2), X))
@@ -178,9 +212,10 @@ class TestAddSub(unittest.TestCase):
         self.assertEqual(parse_expr("2 - -X"), Sub(N(2), Neg(X)))
 
 
-# --------------------------------------------------- equations
+########################## EQUATIONS ###########################
 
 class TestEquation(unittest.TestCase):
+    """Whole equations, including every example of the subject."""
 
     def test_subject_example_degree_2(self):
         self.assertEqual(
@@ -224,12 +259,18 @@ class TestEquation(unittest.TestCase):
         )
 
 
-# ------------------------------------------------------ errors
+############################ ERRORS ############################
 
 class TestErrors(unittest.TestCase):
+    """Invalid inputs raise ParserError with a precise message."""
 
     def assertParserError(self, source: str, message: str):
-        """Check that parsing fails with this exact message and position."""
+        """
+        Checks that parsing fails with this exact message.
+
+        @param source   the invalid input
+        @param message  the expected message, position included
+        """
         with self.assertRaises(ParserError) as ctx:
             parse(source)
         self.assertEqual(str(ctx.exception), message)

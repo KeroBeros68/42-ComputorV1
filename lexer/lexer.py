@@ -1,8 +1,20 @@
+"""Lexer: first stage of computor, turns an equation string into tokens."""
+
+###############################################################################
+#                                   IMPORTS                                   #
+###############################################################################
+
 from dataclasses import dataclass
 from enum import Enum, auto
 
 
+###############################################################################
+#                                   TOKENS                                    #
+###############################################################################
+
 class TokenType(Enum):
+    """Category of a token. Only NUMBER tokens carry a value."""
+
     EQUAL = auto()
     PLUS = auto()
     MINUS = auto()
@@ -15,6 +27,7 @@ class TokenType(Enum):
     EOF = auto()
 
 
+# Characters that form a token on their own
 _SINGLE_CHARS: dict[str, TokenType] = {
     '=': TokenType.EQUAL,
     '+': TokenType.PLUS,
@@ -30,20 +43,52 @@ _SINGLE_CHARS: dict[str, TokenType] = {
 
 @dataclass
 class Token:
+    """
+    One meaningful piece of the input.
+
+    @param type   the category of the token
+    @param pos    index of its first character in the source string
+    @param value  the number for a NUMBER token, None otherwise
+    """
+
     type: TokenType
     pos: int
     value: float | None = None
 
 
+###############################################################################
+#                                   ERRORS                                    #
+###############################################################################
+
 class LexerError(Exception):
+    """Raised when the source contains a character that starts no token."""
+
     def __init__(self, char: str, pos: int) -> None:
+        """
+        Builds the message and keeps the faulty character and its position.
+
+        @param char  the unexpected character
+        @param pos   its index in the source string
+        """
         self.pos = pos
         self.char = char
         message = f"Unexpected character '{char}' at position {pos}"
         super().__init__(message)
 
 
+###############################################################################
+#                                    LEXER                                    #
+###############################################################################
+
 def tokenize(source: str) -> list[Token]:
+    """
+    Splits an equation into tokens, always ended by an EOF token.
+    Spaces and tabs are skipped. Raises LexerError on an unknown
+    character or a malformed number such as "4.5.5" or ".".
+
+    @param source  the equation as typed by the user
+    @return        the tokens, in reading order
+    """
     i: int = 0
     tokens: list[Token] = []
 
@@ -70,6 +115,7 @@ def tokenize(source: str) -> list[Token]:
             if value == '.':
                 raise LexerError(source[start], start)
 
+            # here, i points to the first character after the number
             if i < len(source) and source[i] == '.':
                 raise LexerError(source[i], i)
 

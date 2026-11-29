@@ -1,13 +1,36 @@
+"""Unit tests of the lexer: python3 -m unittest from the project root."""
+
+###############################################################################
+#                                   IMPORTS                                   #
+###############################################################################
+
 import unittest
 from lexer import tokenize, Token, TokenType, LexerError
 
 
+###############################################################################
+#                                   HELPERS                                   #
+###############################################################################
+
 def token_types(source: str) -> list[TokenType]:
-    """Return only the token types (values and positions are ignored)."""
+    """
+    Tokenizes and keeps only the types, for tests where values and
+    positions do not matter.
+
+    @param source  the string to tokenize
+    @return        the types of the tokens, EOF included
+    """
     return [t.type for t in tokenize(source)]
 
 
+###############################################################################
+#                                    TESTS                                    #
+###############################################################################
+
+########################### NUMBERS ############################
+
 class TestNumbers(unittest.TestCase):
+    """Valid number formats and their values."""
 
     def test_integer(self):
         self.assertEqual(tokenize("42"), [
@@ -48,7 +71,10 @@ class TestNumbers(unittest.TestCase):
         ])
 
 
+########################### SYMBOLS ############################
+
 class TestSymbols(unittest.TestCase):
+    """Single-character tokens and the variable."""
 
     def test_all_single_char_symbols(self):
         self.assertEqual(token_types("=+-*^()"), [
@@ -82,7 +108,10 @@ class TestSymbols(unittest.TestCase):
         ])
 
 
+########################## WHITESPACE ##########################
+
 class TestWhitespace(unittest.TestCase):
+    """Spaces and tabs are skipped."""
 
     def test_empty_string(self):
         self.assertEqual(tokenize(""), [Token(TokenType.EOF, 0)])
@@ -100,7 +129,10 @@ class TestWhitespace(unittest.TestCase):
         self.assertEqual(token_types("5*X^2"), token_types("  5 \t*  X ^ 2  "))
 
 
+########################## EQUATIONS ###########################
+
 class TestEquations(unittest.TestCase):
+    """Whole equations, in free form and in the subject format."""
 
     def test_free_form_equation(self):
         self.assertEqual(tokenize("42 + 5X - x^2 = 0"), [
@@ -141,10 +173,19 @@ class TestEquations(unittest.TestCase):
         ])
 
 
+############################ ERRORS ############################
+
 class TestErrors(unittest.TestCase):
+    """Invalid inputs raise LexerError on the right char and position."""
 
     def assertLexerError(self, source: str, char: str, pos: int):
-        """Check that tokenize raises LexerError on this char and position."""
+        """
+        Checks that tokenize raises LexerError on this char and position.
+
+        @param source  the invalid input
+        @param char    the expected faulty character
+        @param pos     its expected index
+        """
         with self.assertRaises(LexerError) as ctx:
             tokenize(source)
         self.assertEqual(ctx.exception.char, char)

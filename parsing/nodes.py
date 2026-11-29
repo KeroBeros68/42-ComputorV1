@@ -1,48 +1,103 @@
+"""
+Nodes of the abstract syntax tree (AST) built by the parser.
+
+Each node is a dataclass: two trees are equal when their content is
+equal, and they print in a readable way.
+"""
+
+###############################################################################
+#                                   IMPORTS                                   #
+###############################################################################
+
 from dataclasses import dataclass
 
 
-class Node:
-    pass
+###############################################################################
+#                                    BASE                                     #
+###############################################################################
 
+class Node:
+    """Common type of every node. It is never instantiated directly."""
+
+
+###############################################################################
+#                                   LEAVES                                    #
+###############################################################################
 
 @dataclass
 class Number(Node):
+    """
+    A constant.
+
+    @param value  the number read by the lexer
+    """
+
     value: float
 
 
 @dataclass
 class Var(Node):
-    pass
+    """The unknown X. It holds nothing: there is only one variable."""
 
+
+###############################################################################
+#                                 OPERATIONS                                  #
+###############################################################################
 
 @dataclass
 class Neg(Node):
+    """
+    The negation of a subtree, written with a unary minus: -X.
+
+    @param operand  the negated subtree
+    """
+
     operand: Node
 
 
 @dataclass
 class BinOp(Node):
+    """
+    Common structure of the operations with two operands.
+    The order matters for Sub and Pow: 1 - X is not X - 1.
+
+    @param left_child   the left operand
+    @param right_child  the right operand
+    """
+
     left_child: Node
     right_child: Node
 
 
 class Add(BinOp):
-    pass
+    """Addition: left + right."""
 
 
 class Sub(BinOp):
-    pass
+    """Subtraction: left - right."""
 
 
 class Mul(BinOp):
-    pass
+    """Multiplication: left * right, explicit or implicit (4X)."""
 
 
 class Pow(BinOp):
-    pass
+    """Power: left ^ right, where left is the base and right the exponent."""
 
+
+###############################################################################
+#                                  EQUATION                                   #
+###############################################################################
 
 @dataclass
 class Equation(Node):
+    """
+    Root of the tree. It is not a BinOp: an equation is not computed,
+    its two sides are compared.
+
+    @param left_child   the left side of '='
+    @param right_child  the right side of '=', Number(0.0) when omitted
+    """
+
     left_child: Node
     right_child: Node

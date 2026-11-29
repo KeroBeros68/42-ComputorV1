@@ -1,8 +1,21 @@
+"""Unit tests of the AST nodes: python3 -m unittest from the project root."""
+
+###############################################################################
+#                                   IMPORTS                                   #
+###############################################################################
+
 import unittest
 from parsing import Node, Number, Var, Neg, BinOp, Add, Sub, Mul, Pow, Equation
 
 
+###############################################################################
+#                                    TESTS                                    #
+###############################################################################
+
+########################### EQUALITY ###########################
+
 class TestEquality(unittest.TestCase):
+    """Nodes are compared by content, not by identity."""
 
     def test_var_equals_var(self):
         self.assertEqual(Var(), Var())
@@ -30,7 +43,10 @@ class TestEquality(unittest.TestCase):
         self.assertNotEqual(Neg(Var()), Var())
 
 
+######################### CHILD ORDER ##########################
+
 class TestChildOrder(unittest.TestCase):
+    """Positional arguments fill left_child, then right_child."""
 
     def test_positional_args_fill_left_then_right(self):
         node = Sub(Number(1.0), Var())
@@ -51,7 +67,10 @@ class TestChildOrder(unittest.TestCase):
         self.assertEqual(eq.right_child, Number(0.0))
 
 
+########################## HIERARCHY ###########################
+
 class TestHierarchy(unittest.TestCase):
+    """Inheritance between the node classes."""
 
     def test_all_nodes_are_nodes(self):
         for node in (Number(1.0), Var(), Neg(Var()), Add(Var(), Var()),
@@ -67,7 +86,10 @@ class TestHierarchy(unittest.TestCase):
         self.assertNotIsInstance(Equation(Var(), Var()), BinOp)
 
 
+############################# REPR #############################
+
 class TestRepr(unittest.TestCase):
+    """Nodes print as a readable tree."""
 
     def test_repr_is_readable(self):
         self.assertEqual(

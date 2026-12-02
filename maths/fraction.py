@@ -299,3 +299,11 @@ class Fraction:
             if self.denominator == 1
             else f"{self.numerator}/{self.denominator}"
         )
+
+    def __repr__(self) -> str:
+        """
+        Writes the fraction as text: "3/4", or "3" when it is an integer.
+
+        @return  the text form
+        """
+        return self.__str__()

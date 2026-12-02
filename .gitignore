@@ -4,5 +4,6 @@ __pycache__/
 
 # mypy type checker cache
 .mypy_cache/
+.flake8
 
 docs/

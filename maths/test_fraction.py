@@ -121,5 +121,318 @@ class TestFromString(FractionTestCase):
         self.assertFraction(Fraction.from_string("9.3"), 93, 10)
 
 
+########################### EQUALITY ###########################
+
+class TestEquality(FractionTestCase):
+    """== compares values, also against an int, and never raises."""
+
+    def test_same_terms(self):
+        self.assertTrue(Fraction(1, 2) == Fraction(1, 2))
+
+    def test_same_value_different_terms(self):
+        self.assertTrue(Fraction(1, 2) == Fraction(2, 4))
+
+    def test_different_values(self):
+        self.assertFalse(Fraction(1, 2) == Fraction(1, 3))
+
+    def test_not_equal_operator(self):
+        # Python derives != from __eq__
+        self.assertTrue(Fraction(1, 2) != Fraction(1, 3))
+        self.assertFalse(Fraction(1, 2) != Fraction(2, 4))
+
+    def test_opposite_values_differ(self):
+        self.assertNotEqual(Fraction(1, 2), Fraction(-1, 2))
+
+    def test_equal_to_int(self):
+        self.assertTrue(Fraction(4, 2) == 2)
+
+    def test_zero_equal_to_int_zero(self):
+        # lets the polynomial write "coefficient == 0"
+        self.assertTrue(Fraction(0, 5) == 0)
+
+    def test_int_on_the_left(self):
+        # int.__eq__ returns NotImplemented, then Python tries Fraction
+        self.assertTrue(0 == Fraction(0, 5))
+        self.assertTrue(2 == Fraction(4, 2))
+
+    def test_not_equal_to_int(self):
+        self.assertFalse(Fraction(1, 2) == 0)
+
+    def test_other_types_are_not_equal(self):
+        self.assertFalse(Fraction(1, 2) == "1/2")
+        self.assertFalse(Fraction(1, 2) == None)  # noqa: E711
+
+    def test_membership_does_not_raise(self):
+        # "in" compares with every element, whatever its type
+        self.assertIn(Fraction(1, 2), [None, "x", 3, Fraction(2, 4)])
+        self.assertNotIn(Fraction(1, 2), [None, "x", 3])
+
+
+########################### NEGATION ###########################
+
+class TestNegation(FractionTestCase):
+    """Unary minus gives the opposite, still normalized."""
+
+    def test_positive_becomes_negative(self):
+        self.assertFraction(-Fraction(1, 2), -1, 2)
+
+    def test_negative_becomes_positive(self):
+        self.assertFraction(-Fraction(-3, 4), 3, 4)
+
+    def test_zero_stays_zero(self):
+        self.assertFraction(-Fraction(0, 1), 0, 1)
+
+    def test_double_negation_is_identity(self):
+        self.assertEqual(-(-Fraction(2, 3)), Fraction(2, 3))
+
+    def test_original_is_unchanged(self):
+        fraction = Fraction(1, 2)
+        -fraction
+        self.assertFraction(fraction, 1, 2)
+
+    def test_returns_a_fraction(self):
+        self.assertIsInstance(-Fraction(1, 2), Fraction)
+
+
+########################### ADDITION ###########################
+
+class TestAddition(FractionTestCase):
+    """+ between fractions, and with an int on either side."""
+
+    def test_different_denominators(self):
+        self.assertFraction(Fraction(1, 2) + Fraction(1, 3), 5, 6)
+
+    def test_result_is_simplified(self):
+        self.assertFraction(Fraction(1, 6) + Fraction(1, 3), 1, 2)
+
+    def test_result_is_an_integer(self):
+        self.assertFraction(Fraction(1, 2) + Fraction(1, 2), 1, 1)
+
+    def test_opposites_cancel_to_zero(self):
+        self.assertFraction(Fraction(1, 2) + Fraction(-1, 2), 0, 1)
+
+    def test_negative_operands(self):
+        self.assertFraction(Fraction(-1, 2) + Fraction(-1, 3), -5, 6)
+
+    def test_adding_zero_changes_nothing(self):
+        self.assertFraction(Fraction(2, 3) + Fraction(0, 1), 2, 3)
+
+    def test_is_commutative(self):
+        a, b = Fraction(2, 7), Fraction(-3, 5)
+        self.assertEqual(a + b, b + a)
+
+    def test_int_on_the_right(self):
+        self.assertFraction(Fraction(1, 2) + 1, 3, 2)
+
+    def test_int_on_the_left(self):
+        # int.__add__ returns NotImplemented, then Fraction.__radd__ runs
+        self.assertFraction(1 + Fraction(1, 2), 3, 2)
+
+    def test_operands_are_unchanged(self):
+        a, b = Fraction(1, 2), Fraction(1, 3)
+        a + b
+        self.assertFraction(a, 1, 2)
+        self.assertFraction(b, 1, 3)
+
+    def test_unsupported_type_raises_type_error(self):
+        # NotImplemented on both sides: Python raises TypeError itself
+        with self.assertRaises(TypeError):
+            Fraction(1, 2) + "a"
+        with self.assertRaises(TypeError):
+            "a" + Fraction(1, 2)
+
+    def test_float_is_not_supported(self):
+        # mixing in a float would break exactness
+        with self.assertRaises(TypeError):
+            Fraction(1, 2) + 0.5
+
+
+######################### SUBTRACTION ##########################
+
+class TestSubtraction(FractionTestCase):
+    """- between fractions, and with an int on either side."""
+
+    def test_positive_result(self):
+        self.assertFraction(Fraction(1, 2) - Fraction(1, 3), 1, 6)
+
+    def test_negative_result(self):
+        self.assertFraction(Fraction(1, 3) - Fraction(1, 2), -1, 6)
+
+    def test_value_minus_itself_is_zero(self):
+        fraction = Fraction(3, 7)
+        self.assertFraction(fraction - fraction, 0, 1)
+
+    def test_subtracting_a_negative(self):
+        self.assertFraction(Fraction(1, 2) - Fraction(-1, 2), 1, 1)
+
+    def test_is_not_commutative(self):
+        a, b = Fraction(1, 2), Fraction(1, 3)
+        self.assertEqual(a - b, -(b - a))
+        self.assertNotEqual(a - b, b - a)
+
+    def test_int_on_the_right(self):
+        self.assertFraction(Fraction(1, 2) - 1, -1, 2)
+
+    def test_int_on_the_left(self):
+        # Fraction.__rsub__ must compute other - self, not self - other
+        self.assertFraction(1 - Fraction(1, 2), 1, 2)
+
+    def test_zero_minus_fraction(self):
+        self.assertFraction(0 - Fraction(1, 2), -1, 2)
+
+    def test_operands_are_unchanged(self):
+        a, b = Fraction(1, 2), Fraction(1, 3)
+        a - b
+        self.assertFraction(a, 1, 2)
+        self.assertFraction(b, 1, 3)
+
+    def test_unsupported_type_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            Fraction(1, 2) - "a"
+        with self.assertRaises(TypeError):
+            "a" - Fraction(1, 2)
+
+
+######################## MULTIPLICATION ########################
+
+class TestMultiplication(FractionTestCase):
+    """* between fractions, and with an int on either side."""
+
+    def test_simple_product(self):
+        self.assertFraction(Fraction(1, 2) * Fraction(1, 3), 1, 6)
+
+    def test_result_is_simplified(self):
+        self.assertFraction(Fraction(2, 3) * Fraction(3, 4), 1, 2)
+
+    def test_result_is_an_integer(self):
+        self.assertFraction(Fraction(3, 2) * Fraction(4, 3), 2, 1)
+
+    def test_one_negative_operand(self):
+        self.assertFraction(Fraction(-1, 2) * Fraction(1, 3), -1, 6)
+
+    def test_two_negative_operands(self):
+        self.assertFraction(Fraction(-1, 2) * Fraction(-1, 3), 1, 6)
+
+    def test_by_zero_gives_zero(self):
+        self.assertFraction(Fraction(5, 7) * Fraction(0, 1), 0, 1)
+
+    def test_by_one_changes_nothing(self):
+        self.assertFraction(Fraction(5, 7) * Fraction(1, 1), 5, 7)
+
+    def test_by_inverse_gives_one(self):
+        self.assertFraction(Fraction(5, 7) * Fraction(7, 5), 1, 1)
+
+    def test_is_commutative(self):
+        a, b = Fraction(2, 7), Fraction(-3, 5)
+        self.assertEqual(a * b, b * a)
+
+    def test_int_on_the_right(self):
+        self.assertFraction(Fraction(1, 2) * 3, 3, 2)
+
+    def test_int_on_the_left(self):
+        # the discriminant b*b - 4*a*c has its int on the left
+        self.assertFraction(3 * Fraction(1, 2), 3, 2)
+
+    def test_int_zero_on_either_side(self):
+        self.assertFraction(Fraction(1, 2) * 0, 0, 1)
+        self.assertFraction(0 * Fraction(1, 2), 0, 1)
+
+    def test_operands_are_unchanged(self):
+        a, b = Fraction(1, 2), Fraction(2, 3)
+        a * b
+        self.assertFraction(a, 1, 2)
+        self.assertFraction(b, 2, 3)
+
+    def test_unsupported_type_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            Fraction(1, 2) * "a"
+        with self.assertRaises(TypeError):
+            "a" * Fraction(1, 2)
+        with self.assertRaises(TypeError):
+            Fraction(1, 2) * 0.5
+
+
+########################### DIVISION ###########################
+
+class TestDivision(FractionTestCase):
+    """/ between fractions, with an int on either side, and by zero."""
+
+    def assertDivisionByZero(self, operation):
+        """
+        Checks that a division by zero raises a ZeroDivisionError whose
+        message describes the division, not an internal x/0 fraction.
+
+        @param operation  a function that performs the division
+        """
+        with self.assertRaises(ZeroDivisionError) as ctx:
+            operation()
+        self.assertIn("division by zero", str(ctx.exception).lower())
+
+    def test_simple_quotient(self):
+        self.assertFraction(Fraction(1, 2) / Fraction(1, 3), 3, 2)
+
+    def test_result_is_simplified(self):
+        self.assertFraction(Fraction(1, 2) / Fraction(1, 4), 2, 1)
+
+    def test_by_itself_gives_one(self):
+        fraction = Fraction(3, 7)
+        self.assertFraction(fraction / fraction, 1, 1)
+
+    def test_by_one_changes_nothing(self):
+        self.assertFraction(Fraction(5, 7) / Fraction(1, 1), 5, 7)
+
+    def test_by_negative_keeps_denominator_positive(self):
+        # 1/2 / -1/4 is computed as (1*4) / (2*-1): the constructor
+        # must move the sign up
+        self.assertFraction(Fraction(1, 2) / Fraction(-1, 4), -2, 1)
+
+    def test_two_negative_operands(self):
+        self.assertFraction(Fraction(-1, 2) / Fraction(-1, 4), 2, 1)
+
+    def test_zero_divided_gives_zero(self):
+        self.assertFraction(Fraction(0, 1) / Fraction(3, 4), 0, 1)
+
+    def test_is_not_commutative(self):
+        a, b = Fraction(1, 2), Fraction(1, 3)
+        self.assertNotEqual(a / b, b / a)
+        self.assertEqual((a / b) * (b / a), Fraction(1, 1))
+
+    def test_int_on_the_right(self):
+        self.assertFraction(Fraction(1, 2) / 2, 1, 4)
+
+    def test_int_on_the_left(self):
+        # Fraction.__rtruediv__ must compute other / self
+        self.assertFraction(1 / Fraction(1, 2), 2, 1)
+        self.assertFraction(3 / Fraction(3, 4), 4, 1)
+
+    def test_by_zero_fraction(self):
+        self.assertDivisionByZero(lambda: Fraction(1, 2) / Fraction(0, 1))
+
+    def test_by_int_zero(self):
+        self.assertDivisionByZero(lambda: Fraction(1, 2) / 0)
+
+    def test_int_by_zero_fraction(self):
+        self.assertDivisionByZero(lambda: 1 / Fraction(0, 1))
+
+    def test_operands_are_unchanged(self):
+        a, b = Fraction(1, 2), Fraction(2, 3)
+        a / b
+        self.assertFraction(a, 1, 2)
+        self.assertFraction(b, 2, 3)
+
+    def test_unsupported_type_raises_type_error(self):
+        with self.assertRaises(TypeError):
+            Fraction(1, 2) / "a"
+        with self.assertRaises(TypeError):
+            "a" / Fraction(1, 2)
+        with self.assertRaises(TypeError):
+            Fraction(1, 2) / 0.5
+
+    def test_float_on_the_left_is_refused(self):
+        # __rtruediv__ once built Fraction(0.5, 1): a fraction of floats
+        with self.assertRaises(TypeError):
+            0.5 / Fraction(1, 2)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -5,11 +5,12 @@ Each node is a dataclass: two trees are equal when their content is
 equal, and they print in a readable way.
 """
 
+
 ###############################################################################
 #                                   IMPORTS                                   #
 ###############################################################################
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 
 ###############################################################################
@@ -81,8 +82,10 @@ class Mul(BinOp):
     """Multiplication: left * right, explicit or implicit (4X)."""
 
 
+@dataclass
 class Pow(BinOp):
     """Power: left ^ right, where left is the base and right the exponent."""
+    pos: int = field(default=0, compare=False, repr=False)
 
 
 ###############################################################################

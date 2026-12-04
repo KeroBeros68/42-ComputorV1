@@ -307,3 +307,16 @@ class Fraction:
         @return  the text form
         """
         return self.__str__()
+
+    ########################## CONVERSION ##########################
+
+    def __float__(self) -> float:
+        """
+        Converts to a float, for float(fraction). The only place where
+        exactness is given up: used when a value has no exact form, such
+        as the square root of a discriminant that is not a perfect
+        square.
+
+        @return  numerator / denominator, as a float
+        """
+        return self.numerator / self.denominator

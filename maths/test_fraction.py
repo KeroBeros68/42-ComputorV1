@@ -434,5 +434,27 @@ class TestDivision(FractionTestCase):
             0.5 / Fraction(1, 2)
 
 
+########################## CONVERSION ##########################
+
+
+class TestConversion(unittest.TestCase):
+    """float() gives the decimal value, the only lossy step."""
+
+    def test_integer(self):
+        self.assertEqual(float(Fraction(4, 2)), 2.0)
+
+    def test_decimal(self):
+        self.assertEqual(float(Fraction(1, 4)), 0.25)
+
+    def test_negative(self):
+        self.assertEqual(float(Fraction(-93, 10)), -9.3)
+
+    def test_zero(self):
+        self.assertEqual(float(Fraction(0, 1)), 0.0)
+
+    def test_returns_a_float(self):
+        self.assertIs(type(float(Fraction(1, 3))), float)
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -1,12 +1,10 @@
 """Polynomials with exact Fraction coefficients, stored by exponent."""
 
-
 ###############################################################################
 #                                   IMPORTS                                   #
 ###############################################################################
 
 from .fraction import Fraction
-
 
 ###############################################################################
 #                                 POLYNOMIAL                                  #
@@ -90,10 +88,12 @@ class Polynomial:
 
         @return  -self, as a new polynomial
         """
-        return Polynomial({
-            exponent: -coefficient
-            for exponent, coefficient in self.coefficients.items()
-        })
+        return Polynomial(
+            {
+                exponent: -coefficient
+                for exponent, coefficient in self.coefficients.items()
+            }
+        )
 
     def __add__(self, other: object) -> "Polynomial":
         """
@@ -164,9 +164,10 @@ class Polynomial:
 
         result: dict[int, Fraction] = {}
         for left_exponent, left_coefficient in self.coefficients.items():
-            for right_exponent, right_coefficient in (
-                operand.coefficients.items()
-            ):
+            for (
+                right_exponent,
+                right_coefficient,
+            ) in operand.coefficients.items():
                 exponent = left_exponent + right_exponent
                 result[exponent] = (
                     result.get(exponent, 0)
@@ -183,3 +184,40 @@ class Polynomial:
         @return       other * self
         """
         return self.__mul__(other)
+
+    ########################### DISPLAY ############################
+
+    def __str__(self) -> str:
+        """
+        Writes the polynomial as a quick, readable expression: 5 + 6X^1.
+        It is not the reduced form of the subject, which is built by
+        the display stage (order, signs, "* X^0", "= 0").
+
+        @return  the terms joined by " + ", in the order of the dict
+        """
+        return " + ".join(
+            f"{coefficient}X^{exponent}" if exponent > 0 else f"{coefficient}"
+            for exponent, coefficient in self.coefficients.items()
+        )
+
+    def __repr__(self) -> str:
+        """
+        Writes the polynomial for debugging and test output, sorted by
+        exponent so that two equal polynomials always look the same:
+        Polynomial({0: 1, 2: 3}).
+
+        @return  the class name and the sorted coefficients
+        """
+        return f"Polynomial({dict(sorted(self.coefficients.items()))})"
+
+    ########################## PROPERTIES ##########################
+
+    def degree(self) -> int:
+        """
+        Gives the highest exponent. No coefficient is zero, so it is the
+        highest exponent with a non-zero coefficient, as the subject
+        expects: X^2 - X^2 + X has degree 1.
+
+        @return  the degree
+        """
+        return max(self.coefficients.keys(), default=0)

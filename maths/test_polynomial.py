@@ -280,5 +280,55 @@ class TestOperandTypes(unittest.TestCase):
                     poly(X) * operand
 
 
+############################ DEGREE ############################
+
+class TestDegree(unittest.TestCase):
+    """degree() is the highest exponent with a non-zero coefficient."""
+
+    def test_subject_degree_2(self):
+        # reduced form of the first example of the subject
+        reduced = poly({0: 4, 1: 4, 2: Fraction(-93, 10)})
+        self.assertEqual(reduced.degree(), 2)
+
+    def test_degree_1(self):
+        self.assertEqual(poly({0: 1, 1: 4}).degree(), 1)
+
+    def test_degree_3_with_a_zero_term_in_the_input(self):
+        # "+ 0 * X^2" is written by the user but does not count
+        self.assertEqual(poly({0: 5, 1: -6, 2: 0, 3: 1}).degree(), 3)
+
+    def test_constant_has_degree_0(self):
+        self.assertEqual(poly({0: -5}).degree(), 0)
+
+    def test_zero_polynomial_has_degree_0(self):
+        # 6 = 6 reduces to nothing; the subject writes it "0 * X^0"
+        self.assertEqual(poly({}).degree(), 0)
+
+    def test_order_of_the_dict_does_not_matter(self):
+        self.assertEqual(poly({3: 1, 0: 2, 1: 5}).degree(), 3)
+
+    def test_gaps_between_exponents(self):
+        self.assertEqual(poly({0: 1, 5: 2}).degree(), 5)
+
+    def test_highest_term_cancelled_by_addition(self):
+        # X^2 - X^2 + X has degree 1, not 2
+        result = poly({2: 1, 1: 1}) + poly({2: -1})
+        self.assertEqual(result.degree(), 1)
+
+    def test_highest_term_cancelled_by_subtraction(self):
+        # left - right of "5 + 4X + X^2 = X^2", the free form example
+        left = poly({0: 5, 1: 4, 2: 1})
+        right = poly({2: 1})
+        self.assertEqual((left - right).degree(), 1)
+
+    def test_everything_cancelled(self):
+        polynomial = poly({0: 3, 2: 1})
+        self.assertEqual((polynomial - polynomial).degree(), 0)
+
+    def test_product_adds_degrees(self):
+        self.assertEqual((poly({0: 1, 2: 1}) * poly({0: 1, 3: 1})).degree(),
+                         5)
+
+
 if __name__ == "__main__":
     unittest.main()

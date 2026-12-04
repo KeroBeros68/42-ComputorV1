@@ -141,6 +141,20 @@ class TestPower(unittest.TestCase):
     def test_parenthesized_base(self):
         self.assertEqual(parse_expr("(X+1)^2"), Pow(Add(X, N(1)), N(2)))
 
+    def test_pow_keeps_position_of_caret(self):
+        # used by the reducer to locate an invalid exponent
+        self.assertEqual(parse_expr("X^2").pos, 1)
+        self.assertEqual(parse_expr("  (X + 1) ^ 2").pos, 10)
+
+    def test_chained_powers_keep_their_own_position(self):
+        power = parse_expr("X^2^3")
+        self.assertEqual(power.pos, 1)
+        self.assertEqual(power.right_child.pos, 3)
+
+    def test_position_does_not_change_equality(self):
+        # pos is excluded from ==, so the trees of the other tests match
+        self.assertEqual(parse_expr("  X^2"), Pow(X, N(2)))
+
 
 ######################### UNARY SIGNS ##########################
 

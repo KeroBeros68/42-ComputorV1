@@ -206,14 +206,16 @@ class _Parser:
         chained: X^2^3 is X^(2^3). Its validity is checked later, by
         the reduction.
 
-        @return  the atom, raised to the exponent if there is one
+        @return  the atom, raised to the exponent if there is one; the
+                 Pow node keeps the position of '^' for the reducer's
+                 error messages
         """
         base = self._atom()
 
         if self._peek().type is TokenType.CARET:
-            self._advance()
+            caret = self._advance()
             exponent = self._factor()
-            return nodes.Pow(base, exponent)
+            return nodes.Pow(base, exponent, pos=caret.pos)
 
         return base
 

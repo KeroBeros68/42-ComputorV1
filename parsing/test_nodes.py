@@ -7,6 +7,16 @@
 
 import unittest
 from parsing import Node, Number, Var, Neg, BinOp, Add, Sub, Mul, Pow, Equation
+from maths.fraction import Fraction
+
+
+###############################################################################
+#                                   HELPERS                                   #
+###############################################################################
+
+def N(value: int) -> Number:
+    """Short name for a Number leaf holding the exact value value/1."""
+    return Number(Fraction(value, 1))
 
 
 ###############################################################################
@@ -22,23 +32,23 @@ class TestEquality(unittest.TestCase):
         self.assertEqual(Var(), Var())
 
     def test_numbers_with_same_value_are_equal(self):
-        self.assertEqual(Number(2.0), Number(2.0))
+        self.assertEqual(N(2), N(2))
 
     def test_numbers_with_different_values_are_not_equal(self):
-        self.assertNotEqual(Number(2.0), Number(3.0))
+        self.assertNotEqual(N(2), N(3))
 
     def test_number_is_not_var(self):
-        self.assertNotEqual(Number(1.0), Var())
+        self.assertNotEqual(N(1), Var())
 
     def test_identical_trees_are_equal(self):
         self.assertEqual(
-            Neg(Pow(Add(Var(), Number(1.0)), Number(2.0))),
-            Neg(Pow(Add(Var(), Number(1.0)), Number(2.0))),
+            Neg(Pow(Add(Var(), N(1)), N(2))),
+            Neg(Pow(Add(Var(), N(1)), N(2))),
         )
 
     def test_different_operations_with_same_children_are_not_equal(self):
         self.assertNotEqual(Add(Var(), Var()), Mul(Var(), Var()))
-        self.assertNotEqual(Sub(Var(), Number(1.0)), Pow(Var(), Number(1.0)))
+        self.assertNotEqual(Sub(Var(), N(1)), Pow(Var(), N(1)))
 
     def test_neg_is_not_its_operand(self):
         self.assertNotEqual(Neg(Var()), Var())
@@ -50,22 +60,22 @@ class TestChildOrder(unittest.TestCase):
     """Positional arguments fill left_child, then right_child."""
 
     def test_positional_args_fill_left_then_right(self):
-        node = Sub(Number(1.0), Var())
-        self.assertEqual(node.left_child, Number(1.0))
+        node = Sub(N(1), Var())
+        self.assertEqual(node.left_child, N(1))
         self.assertEqual(node.right_child, Var())
 
     def test_sub_order_matters(self):
         # 1 - X is not X - 1
-        self.assertNotEqual(Sub(Number(1.0), Var()), Sub(Var(), Number(1.0)))
+        self.assertNotEqual(Sub(N(1), Var()), Sub(Var(), N(1)))
 
     def test_pow_order_matters(self):
         # X^2 is not 2^X
-        self.assertNotEqual(Pow(Var(), Number(2.0)), Pow(Number(2.0), Var()))
+        self.assertNotEqual(Pow(Var(), N(2)), Pow(N(2), Var()))
 
     def test_equation_sides_order(self):
-        eq = Equation(Var(), Number(0.0))
+        eq = Equation(Var(), N(0))
         self.assertEqual(eq.left_child, Var())
-        self.assertEqual(eq.right_child, Number(0.0))
+        self.assertEqual(eq.right_child, N(0))
 
 
 ########################## HIERARCHY ###########################
@@ -74,7 +84,7 @@ class TestHierarchy(unittest.TestCase):
     """Inheritance between the node classes."""
 
     def test_all_nodes_are_nodes(self):
-        for node in (Number(1.0), Var(), Neg(Var()), Add(Var(), Var()),
+        for node in (N(1), Var(), Neg(Var()), Add(Var(), Var()),
                      Equation(Var(), Var())):
             self.assertIsInstance(node, Node)
 
@@ -94,9 +104,9 @@ class TestRepr(unittest.TestCase):
 
     def test_repr_is_readable(self):
         self.assertEqual(
-            repr(Neg(Pow(Var(), Number(2.0)))),
+            repr(Neg(Pow(Var(), N(2)))),
             "Neg(operand=Pow(left_child=Var(), "
-            "right_child=Number(value=2.0)))",
+            "right_child=Number(value=2)))",
         )
 
     def test_repr_uses_subclass_name(self):

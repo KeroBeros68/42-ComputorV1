@@ -9,6 +9,7 @@ import unittest
 from lexer import tokenize, TokenType
 from parsing import Number, Var, Neg, Add, Sub, Mul, Pow, Equation
 from parsing import parse as parse_tokens, ParserError
+from maths.fraction import Fraction
 
 
 ###############################################################################
@@ -35,25 +36,33 @@ def parse_expr(source: str):
     @return        its tree
     """
     equation = parse(source)
-    assert equation.right_child == Number(0.0), \
+    assert equation.right_child == N(0), \
         f"{source!r} is not a bare expression"
     return equation.left_child
 
 
-def N(value: float) -> Number:
-    """Short name for a Number leaf, to keep the trees readable."""
-    return Number(float(value))
+def N(value: int | str) -> Number:
+    """
+    Short name for a Number leaf, to keep the trees readable. A decimal
+    is given as text, as the lexer reads it: N("9.3") holds 93/10.
+
+    @param value  an int, or the text of a decimal
+    @return       the leaf, with an exact Fraction value
+    """
+    if isinstance(value, int):
+        return Number(Fraction(value, 1))
+    return Number(Fraction.from_string(value))
 
 
 # Short name for the Var leaf
 X = Var()
 
 
-def monomial(coef: float, exponent: float) -> Mul:
+def monomial(coef: int | str, exponent: int) -> Mul:
     """
     Builds the tree of the subject format "coef * X^exponent".
 
-    @param coef      the coefficient
+    @param coef      the coefficient, an int or a decimal as text
     @param exponent  the power of X
     @return          Mul(coef, Pow(X, exponent))
     """
@@ -79,7 +88,7 @@ class TestPublicApi(unittest.TestCase):
 
     def test_successive_calls_are_independent(self):
         parse("X^2 = 1")
-        self.assertEqual(parse("X = 1"), Equation(Var(), Number(1.0)))
+        self.assertEqual(parse("X = 1"), Equation(Var(), N(1)))
 
 
 ############################ ATOMS #############################
@@ -91,7 +100,7 @@ class TestAtom(unittest.TestCase):
         self.assertEqual(parse_expr("42"), N(42))
 
     def test_decimal(self):
-        self.assertEqual(parse_expr("9.3"), N(9.3))
+        self.assertEqual(parse_expr("9.3"), N("9.3"))
 
     def test_var(self):
         self.assertEqual(parse_expr("X"), X)
@@ -222,7 +231,7 @@ class TestEquation(unittest.TestCase):
         self.assertEqual(
             parse("5 * X^0 + 4 * X^1 - 9.3 * X^2 = 1 * X^0"),
             Equation(
-                Sub(Add(monomial(5, 0), monomial(4, 1)), monomial(9.3, 2)),
+                Sub(Add(monomial(5, 0), monomial(4, 1)), monomial("9.3", 2)),
                 monomial(1, 0),
             ),
         )

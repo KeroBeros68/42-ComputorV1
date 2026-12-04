@@ -16,6 +16,7 @@ Grammar (see grammaire.md):
 ###############################################################################
 
 from lexer import Token, TokenType
+from maths.fraction import Fraction
 from . import nodes
 
 
@@ -125,8 +126,8 @@ class _Parser:
         """
         equation := expr ('=' expr)?, then the end of the input.
 
-        @return  the equation, with Number(0.0) as right side if '=' is
-                 omitted
+        @return  the equation, with Number(Fraction(0, 1)) as right side
+                 if '=' is omitted
         """
         left = self._expr()
 
@@ -134,7 +135,7 @@ class _Parser:
             self._advance()
             right = self._expr()
         else:
-            right = nodes.Number(0.0)
+            right = nodes.Number(Fraction(0, 1))
 
         self._expect(TokenType.EOF)
         return nodes.Equation(left, right)

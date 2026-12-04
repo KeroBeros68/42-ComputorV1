@@ -12,6 +12,8 @@ equal, and they print in a readable way.
 
 from dataclasses import dataclass, field
 
+from maths.fraction import Fraction
+
 
 ###############################################################################
 #                                    BASE                                     #
@@ -28,12 +30,12 @@ class Node:
 @dataclass
 class Number(Node):
     """
-    A constant.
+    A constant, with its exact value: 9.3 is stored as 93/10.
 
-    @param value  the number read by the lexer
+    @param value  the number read by the lexer, as a Fraction
     """
 
-    value: float
+    value: Fraction
 
 
 @dataclass
@@ -99,7 +101,8 @@ class Equation(Node):
     its two sides are compared.
 
     @param left_child   the left side of '='
-    @param right_child  the right side of '=', Number(0.0) when omitted
+    @param right_child  the right side of '=', Number(Fraction(0, 1)) when
+                        omitted
     """
 
     left_child: Node

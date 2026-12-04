@@ -7,6 +7,7 @@
 
 import unittest
 from lexer import tokenize, Token, TokenType, LexerError
+from maths.fraction import Fraction
 
 
 ###############################################################################
@@ -35,39 +36,45 @@ class TestNumbers(unittest.TestCase):
 
     def test_integer(self):
         self.assertEqual(tokenize("42"), [
-            Token(TokenType.NUMBER, 0, 42.0),
+            Token(TokenType.NUMBER, 0, Fraction(42, 1)),
             Token(TokenType.EOF, 2),
         ])
 
     def test_decimal(self):
         self.assertEqual(tokenize("4.2"), [
-            Token(TokenType.NUMBER, 0, 4.2),
+            Token(TokenType.NUMBER, 0, Fraction(21, 5)),
             Token(TokenType.EOF, 3),
         ])
 
     def test_decimal_without_integer_part(self):
         self.assertEqual(tokenize(".2"), [
-            Token(TokenType.NUMBER, 0, 0.2),
+            Token(TokenType.NUMBER, 0, Fraction(1, 5)),
             Token(TokenType.EOF, 2),
         ])
 
     def test_decimal_without_fractional_part(self):
         self.assertEqual(tokenize("3."), [
-            Token(TokenType.NUMBER, 0, 3.0),
+            Token(TokenType.NUMBER, 0, Fraction(3, 1)),
             Token(TokenType.EOF, 2),
         ])
 
     def test_leading_zeros(self):
         self.assertEqual(tokenize("007"), [
-            Token(TokenType.NUMBER, 0, 7.0),
+            Token(TokenType.NUMBER, 0, Fraction(7, 1)),
             Token(TokenType.EOF, 3),
         ])
 
+    def test_value_is_an_exact_fraction(self):
+        # 0.1 has no exact float; the token keeps 1/10, not 0.1000...0555
+        value = tokenize("0.1")[0].value
+        self.assertIsInstance(value, Fraction)
+        self.assertEqual(value, Fraction(1, 10))
+
     def test_decimal_after_operator(self):
         self.assertEqual(tokenize("4*.5"), [
-            Token(TokenType.NUMBER, 0, 4.0),
+            Token(TokenType.NUMBER, 0, Fraction(4, 1)),
             Token(TokenType.STAR, 1),
-            Token(TokenType.NUMBER, 2, 0.5),
+            Token(TokenType.NUMBER, 2, Fraction(1, 2)),
             Token(TokenType.EOF, 4),
         ])
 
@@ -137,16 +144,16 @@ class TestEquations(unittest.TestCase):
 
     def test_free_form_equation(self):
         self.assertEqual(tokenize("42 + 5X - x^2 = 0"), [
-            Token(TokenType.NUMBER, 0, 42.0),
+            Token(TokenType.NUMBER, 0, Fraction(42, 1)),
             Token(TokenType.PLUS, 3),
-            Token(TokenType.NUMBER, 5, 5.0),
+            Token(TokenType.NUMBER, 5, Fraction(5, 1)),
             Token(TokenType.VAR, 6),
             Token(TokenType.MINUS, 8),
             Token(TokenType.VAR, 10),
             Token(TokenType.CARET, 11),
-            Token(TokenType.NUMBER, 12, 2.0),
+            Token(TokenType.NUMBER, 12, Fraction(2, 1)),
             Token(TokenType.EQUAL, 14),
-            Token(TokenType.NUMBER, 16, 0.0),
+            Token(TokenType.NUMBER, 16, Fraction(0, 1)),
             Token(TokenType.EOF, 17),
         ])
 
@@ -167,7 +174,7 @@ class TestEquations(unittest.TestCase):
 
     def test_equation_ending_with_var(self):
         self.assertEqual(tokenize("5 = X"), [
-            Token(TokenType.NUMBER, 0, 5.0),
+            Token(TokenType.NUMBER, 0, Fraction(5, 1)),
             Token(TokenType.EQUAL, 2),
             Token(TokenType.VAR, 4),
             Token(TokenType.EOF, 5),
